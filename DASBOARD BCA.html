@@ -1,0 +1,1762 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BCA 9M 2026 Data Analytics Dashboard</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js untuk visualisasi analitik interaktif -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
+    <!-- Library Ekspor PDF Valid (html2canvas & jsPDF) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        bca: {
+                            50: '#F2F8FF',
+                            100: '#E3F0FF',
+                            200: '#C5E0FD',
+                            300: '#9CC6F3',
+                            500: '#0066B3',
+                            600: '#00529C',
+                            700: '#004282',
+                            800: '#062E63',
+                            900: '#082552',
+                        },
+                        growth: {
+                            DEFAULT: '#128056',
+                            light: '#E7F7F0'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background:
+                radial-gradient(circle at 10% 10%, rgba(56, 189, 248, 0.22) 0%, transparent 38%),
+                radial-gradient(circle at 90% 85%, rgba(14, 165, 233, 0.18) 0%, transparent 42%),
+                linear-gradient(135deg, #002C68 0%, #004696 52%, #003170 100%);
+        }
+
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .dashboard-shell {
+            box-shadow:
+                0 28px 65px -15px rgba(2, 22, 56, 0.52),
+                0 8px 24px -8px rgba(0, 45, 110, 0.28),
+                0 0 0 1px rgba(255, 255, 255, 0.25);
+        }
+
+        .header-banner {
+            background: linear-gradient(108deg, #FFFFFF 0%, #F7FBFF 56%, #DCEEFF 100%);
+        }
+
+        .kpi-card {
+            background: linear-gradient(180deg, #FFFFFF 0%, #F6FAFF 100%);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 26px -10px rgba(0, 82, 156, 0.16);
+            border-color: #A8CEF6;
+        }
+
+        .analytics-card {
+            box-shadow: 0 4px 18px -6px rgba(6, 46, 99, 0.06), 0 1px 3px rgba(6, 46, 99, 0.03);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .analytics-card:hover {
+            border-color: #C4DDF7;
+        }
+
+        .nav-tab {
+            transition: all 0.18s ease;
+        }
+
+        .nav-tab.active {
+            background: linear-gradient(135deg, #00529C 0%, #0069C4 100%);
+            color: #FFFFFF;
+            box-shadow: 0 4px 12px -2px rgba(0, 82, 156, 0.32);
+        }
+
+        /* Scrollbar halus */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F1F5F9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+
+        /* Pengaturan Cetak A4 Lanskap */
+        @page {
+            size: A4 landscape;
+            margin: 6mm;
+        }
+
+        .pdf-export-mode {
+            width: 1240px !important;
+            max-width: 1240px !important;
+            box-shadow: none !important;
+        }
+        .pdf-export-mode .no-print {
+            display: none !important;
+        }
+
+        @media print {
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                color-adjust: exact !important;
+            }
+            html, body {
+                background: #FFFFFF !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .dashboard-shell {
+                box-shadow: none !important;
+                border: 1px solid #D8E9FA !important;
+                border-radius: 16px !important;
+                max-width: 100% !important;
+                width: 100% !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen py-3 px-2.5 sm:py-5 sm:px-5 lg:py-7 lg:px-8 flex flex-col items-center">
+
+    <!-- ==================== BILAH KONTROL ATAS (ACTION BAR) ==================== -->
+    <div class="w-full max-w-[1260px] mb-3 flex flex-wrap items-center justify-between gap-2.5 px-1 no-print">
+        <div class="flex items-center gap-2 text-blue-100/95 text-xs font-medium">
+            <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
+            <span>Interactive BI Studio • Sumber: 9M26 Analyst Meeting (27 Okt 2026)</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <!-- Tombol Export CSV -->
+            <button id="btnExportCsv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/12 hover:bg-white/20 text-white border border-white/20 text-xs font-semibold backdrop-blur-xs transition cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+                </svg>
+                <span>Ekspor CSV</span>
+            </button>
+
+            <!-- Tombol Unduh PDF Valid -->
+            <button id="btnDownloadPdf" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white shadow-md shadow-emerald-950/25 text-xs font-bold transition cursor-pointer disabled:opacity-60">
+                <svg id="pdfIconDownload" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
+                </svg>
+                <svg id="pdfIconSpinner" class="hidden w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                    <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+                </svg>
+                <span id="pdfBtnLabel">Unduh PDF</span>
+            </button>
+
+            <!-- Tombol Cetak Browser -->
+            <button id="btnPrint" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-blue-50 text-bca-900 shadow-sm text-xs font-bold transition cursor-pointer">
+                <svg class="w-3.5 h-3.5 text-bca-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V4h12v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v6H6v-6z" />
+                </svg>
+                <span>Cetak</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== CONTAINER UTAMA DASBOR ANALITIK ==================== -->
+    <main id="dashboardSheet" class="dashboard-shell w-full max-w-[1260px] bg-white rounded-[24px] sm:rounded-[28px] overflow-hidden border border-white/75">
+        <!-- Garis Aksen Gradasi BCA -->
+        <div class="h-1.5 w-full bg-gradient-to-r from-[#003A8C] via-[#0066CC] to-[#38BDF8]"></div>
+
+        <!-- ==================== HEADER BANNER ==================== -->
+        <header class="header-banner relative px-5 sm:px-8 pt-5 pb-4 border-b border-blue-100/90 overflow-hidden">
+            <!-- Siluet Menara BCA -->
+            <div class="hidden lg:block absolute right-52 bottom-0 top-0 w-72 pointer-events-none opacity-85" aria-hidden="true">
+                <svg class="w-full h-full" viewBox="0 0 340 130" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMax slice">
+                    <defs>
+                        <linearGradient id="bldgMain" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#005EB8" stop-opacity="0.68" />
+                            <stop offset="100%" stop-color="#00387A" stop-opacity="0.86" />
+                        </linearGradient>
+                        <linearGradient id="bldgLight" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#6CB8FF" stop-opacity="0.6" />
+                            <stop offset="100%" stop-color="#1E6CC2" stop-opacity="0.74" />
+                        </linearGradient>
+                        <linearGradient id="fadeEdge" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0%" stop-color="#F5FAFF" stop-opacity="1" />
+                            <stop offset="30%" stop-color="#F5FAFF" stop-opacity="0" />
+                            <stop offset="82%" stop-color="#E1F0FF" stop-opacity="0" />
+                            <stop offset="100%" stop-color="#DCEEFF" stop-opacity="1" />
+                        </linearGradient>
+                    </defs>
+                    <polygon points="40,130 95,50 135,60 135,130" fill="#87C0F5" fill-opacity="0.45" />
+                    <polygon points="105,130 112,26 196,6 225,22 225,130" fill="url(#bldgMain)" />
+                    <polygon points="196,6 225,22 225,130 196,130" fill="url(#bldgLight)" />
+                    <g stroke="#9DD0FF" stroke-opacity="0.3" stroke-width="1.2">
+                        <line x1="125" y1="22" x2="125" y2="130" />
+                        <line x1="145" y1="17" x2="145" y2="130" />
+                        <line x1="165" y1="12" x2="165" y2="130" />
+                        <line x1="108" y1="50" x2="225" y2="50" />
+                        <line x1="107" y1="78" x2="225" y2="78" />
+                        <line x1="106" y1="106" x2="225" y2="106" />
+                    </g>
+                    <polygon points="228,130 228,74 268,62 288,72 288,130" fill="url(#bldgMain)" opacity="0.82" />
+                    <rect x="0" y="0" width="340" height="130" fill="url(#fadeEdge)" />
+                </svg>
+            </div>
+
+            <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <!-- Kiri: Logo Resmi BCA + Judul Analitik -->
+                <div class="flex flex-wrap items-center gap-3.5 sm:gap-5">
+                    <div class="flex items-center select-none shrink-0">
+                        <img
+                            id="bcaLogoImg"
+                            src="https://commons.wikimedia.org/wiki/Special:FilePath/Bank_Central_Asia.svg?width=640"
+                            alt="Logo PT Bank Central Asia Tbk (BCA)"
+                            class="h-9 sm:h-11 w-auto object-contain"
+                            onerror="this.style.display='none'; document.getElementById('bcaLogoFallback').classList.remove('hidden');"
+                        />
+                        <!-- Fallback SVG otomatis jika offline -->
+                        <div id="bcaLogoFallback" class="hidden flex items-center gap-2">
+                            <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M12 12C12 8.69 14.69 6 18 6H46C49.31 6 52 8.69 52 12V36C52 49.5 41.5 58 32 58C22.5 58 12 49.5 12 36V12Z" fill="#FFFFFF" stroke="#00529C" stroke-width="2.6"/>
+                                <path d="M32 13C35.8 13 38.5 16.5 38.5 21.5C38.5 27.5 34.5 34.5 32 39C29.5 34.5 25.5 27.5 25.5 21.5C25.5 16.5 28.2 13 32 13Z" fill="#00529C"/>
+                                <path d="M18.5 25.5C21.5 23.2 26 24.5 29.5 29.5C31.5 32.5 31.8 36.8 31 41C25.5 39.8 20.5 36.2 18.2 31.5C17 29.2 17 26.7 18.5 25.5Z" fill="#00529C"/>
+                                <path d="M45.5 25.5C42.5 23.2 38 24.5 34.5 29.5C32.5 32.5 32.2 36.8 33 41C38.5 39.8 43.5 36.2 45.8 31.5C47 29.2 47 26.7 45.5 25.5Z" fill="#00529C"/>
+                                <text x="32" y="53.5" text-anchor="middle" font-size="5.5" font-weight="800" fill="#00529C" font-family="Inter, sans-serif">GRUP BCA</text>
+                            </svg>
+                            <span class="font-display font-extrabold italic text-3xl tracking-tight text-bca-600 leading-none">BCA</span>
+                        </div>
+                    </div>
+
+                    <div class="hidden sm:block h-11 w-[1.5px] bg-gradient-to-b from-transparent via-bca-300 to-transparent"></div>
+
+                    <div>
+                        <h1 class="font-display font-extrabold text-lg sm:text-2xl text-bca-900 tracking-tight leading-tight">
+                            Financial &amp; Strategic Data Analytics
+                        </h1>
+                        <div class="flex flex-wrap items-center gap-2 mt-1">
+                            <span class="inline-flex items-center bg-bca-600 text-white text-[10.5px] font-bold px-2.5 py-0.5 rounded-full">
+                                9M 2026
+                            </span>
+                            <span class="text-xs text-bca-800/80 font-semibold">Per 30 September 2026</span>
+                            <span class="text-bca-300 hidden sm:inline">•</span>
+                            <span class="text-xs text-slate-500 font-medium hidden sm:inline">PT Bank Central Asia Tbk (BBCA)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kanan: Switcher Basis Pertumbuhan Dinamis (YoY / YtD / QoQ) -->
+                <div class="flex items-center justify-between md:justify-end gap-3">
+                    <div class="bg-white/90 border border-blue-200/80 rounded-xl p-1 inline-flex items-center gap-1 shadow-xs no-print" role="group" aria-label="Basis Pertumbuhan KPI">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 hidden sm:inline">Basis:</span>
+                        <button type="button" data-basis="yoy" class="basis-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-bca-600 text-white transition cursor-pointer">YoY</button>
+                        <button type="button" data-basis="ytd" class="basis-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-bca-800 hover:bg-blue-50 transition cursor-pointer">YtD</button>
+                        <button type="button" data-basis="qoq" class="basis-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-bca-800 hover:bg-blue-50 transition cursor-pointer">QoQ</button>
+                    </div>
+                    <div class="hidden xl:block text-right">
+                        <p class="text-[10px] font-bold uppercase tracking-widest text-bca-500">Market Cap #1</p>
+                        <p class="font-display font-extrabold text-sm text-bca-900 tabular-nums">Rp748 T</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== NAVIGASI 5 MODUL ANALITIK ==================== -->
+            <nav aria-label="Modul Analisis" class="relative z-10 mt-4 pt-3 border-t border-blue-100/80 flex items-center gap-1.5 overflow-x-auto pb-1 no-print">
+                <button type="button" data-tab="overview" class="nav-tab active shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+                    <span>1. Ringkasan Eksekutif</span>
+                </button>
+                <button type="button" data-tab="portfolio" class="nav-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-bca-900/80 bg-white/80 hover:bg-white border border-blue-100 cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg>
+                    <span>2. Kredit &amp; Pendanaan</span>
+                </button>
+                <button type="button" data-tab="risk" class="nav-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-bca-900/80 bg-white/80 hover:bg-white border border-blue-100 cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z"/></svg>
+                    <span>3. Risiko &amp; Benchmark Industri</span>
+                </button>
+                <button type="button" data-tab="digital" class="nav-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-bca-900/80 bg-white/80 hover:bg-white border border-blue-100 cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21c0-6 2-11 8-14-3 0-9 .5-13 5.5C4.5 15.5 5 19 8.5 20.5c1.5.6 3.5.5 3.5.5z"/></svg>
+                    <span>4. Digital, AI &amp; ESG</span>
+                </button>
+                <button type="button" data-tab="explorer" class="nav-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-bca-900/80 bg-white/80 hover:bg-white border border-blue-100 cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
+                    <span>5. Makro &amp; Eksplorasi Data</span>
+                </button>
+            </nav>
+        </header>
+
+        <!-- ==================== AREA KONTEN ANALITIK ==================== -->
+        <div class="p-4 sm:p-6 lg:p-7 space-y-5 bg-gradient-to-b from-[#F9FCFF] via-[#F5FAFF] to-[#EFF6FD]">
+
+            <!-- BANNER TEMUAN ANALISIS OTOMATIS (Berubah dinamis mengikuti tab aktif) -->
+            <section id="analystInsightBanner" class="bg-gradient-to-r from-[#072B5E] via-[#063B7E] to-[#0055A5] text-white rounded-2xl px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md shadow-blue-950/10">
+                <div class="flex items-start sm:items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0 text-sky-300 mt-0.5 sm:mt-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <p id="insightTag" class="text-[10px] font-bold uppercase tracking-widest text-sky-300">Temuan Analisis Eksekutif</p>
+                        <p id="insightBody" class="text-xs sm:text-[13px] text-blue-50 leading-relaxed mt-0.5">
+                            Akselerasi kredit <strong>+12,6% YoY</strong> (Rp1.063,1 T) melampaui pertumbuhan DPK (+8,0%), mendorong ekspansi LDR sehat ke <strong>79,8%</strong> dengan profitabilitas unggul (<strong>ROE 23,9%</strong> vs industri 14,3%).
+                        </p>
+                    </div>
+                </div>
+                <span id="insightBadge" class="self-start sm:self-center shrink-0 bg-emerald-400/20 border border-emerald-300/40 text-emerald-200 text-[11px] font-bold px-3 py-1 rounded-full">
+                    Kinerja Solid • Outperform Industri
+                </span>
+            </section>
+
+            <!-- =================================================================== -->
+            <!-- TAB 1: RINGKASAN EKSEKUTIF (EXECUTIVE OVERVIEW)                      -->
+            <!-- =================================================================== -->
+            <div id="panel-overview" class="tab-panel space-y-5">
+                <!-- 4 KARTU KPI DINAMIS (Mendukung switcher YoY / YtD / QoQ) -->
+                <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+                    <!-- KPI 1: Total Kredit -->
+                    <article class="kpi-card relative overflow-hidden rounded-2xl border border-[#DAEAF9] p-4 sm:p-5">
+                        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-bca-600 to-sky-400"></div>
+                        <div class="flex items-start justify-between gap-2">
+                            <p class="text-xs font-bold text-bca-900/80">Total Kredit (O/S)</p>
+                            <span id="kpiLoanBadge" class="inline-flex items-center gap-1 bg-emerald-50 text-growth border border-emerald-200/80 text-[11px] font-bold px-2 py-0.5 rounded-full tabular-nums">▲ +12,6% YoY</span>
+                        </div>
+                        <p class="font-display font-extrabold text-2xl sm:text-[28px] text-bca-900 mt-2.5 leading-none tabular-nums">Rp1.063,1 T</p>
+                        <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-bca-100 text-[11px]">
+                            <span class="text-slate-500">Rata-rata Kredit</span>
+                            <span class="font-semibold text-bca-800 tabular-nums">Rp1.005,9 T (+7,0%)</span>
+                        </div>
+                    </article>
+
+                    <!-- KPI 2: Dana Pihak Ketiga -->
+                    <article class="kpi-card relative overflow-hidden rounded-2xl border border-[#DAEAF9] p-4 sm:p-5">
+                        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#00529C] to-[#3B82F6]"></div>
+                        <div class="flex items-start justify-between gap-2">
+                            <p class="text-xs font-bold text-bca-900/80">Dana Pihak Ketiga</p>
+                            <span id="kpiDpkBadge" class="inline-flex items-center gap-1 bg-emerald-50 text-growth border border-emerald-200/80 text-[11px] font-bold px-2 py-0.5 rounded-full tabular-nums">▲ +8,0% YoY</span>
+                        </div>
+                        <p class="font-display font-extrabold text-2xl sm:text-[28px] text-bca-900 mt-2.5 leading-none tabular-nums">Rp1.301,3 T</p>
+                        <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-bca-100 text-[11px]">
+                            <span class="text-slate-500">DPK + AUM</span>
+                            <span class="font-semibold text-bca-800 tabular-nums">Rp1.654,9 T (+9,7%)</span>
+                        </div>
+                    </article>
+
+                    <!-- KPI 3: CASA -->
+                    <article class="kpi-card relative overflow-hidden rounded-2xl border border-[#DAEAF9] p-4 sm:p-5">
+                        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#0284C7] to-[#2DD4BF]"></div>
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <p class="text-xs font-bold text-bca-900/80">CASA <span class="text-bca-600">(84,8%)</span></p>
+                            </div>
+                            <span id="kpiCasaBadge" class="inline-flex items-center gap-1 bg-emerald-50 text-growth border border-emerald-200/80 text-[11px] font-bold px-2 py-0.5 rounded-full tabular-nums">▲ +10,4% YoY</span>
+                        </div>
+                        <p class="font-display font-extrabold text-2xl sm:text-[28px] text-bca-900 mt-2.5 leading-none tabular-nums">Rp1.103,2 T</p>
+                        <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-bca-100 text-[11px]">
+                            <span class="text-slate-500">Giro +14,9%</span>
+                            <span class="font-semibold text-bca-800 tabular-nums">Tabungan +7,4%</span>
+                        </div>
+                    </article>
+
+                    <!-- KPI 4: Laba Bersih -->
+                    <article class="kpi-card relative overflow-hidden rounded-2xl border border-[#DAEAF9] p-4 sm:p-5">
+                        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#0F8A5F] to-[#34D399]"></div>
+                        <div class="flex items-start justify-between gap-2">
+                            <p id="kpiProfitLabel" class="text-xs font-bold text-bca-900/80">Laba Bersih 9M-26</p>
+                            <span id="kpiProfitBadge" class="inline-flex items-center gap-1 bg-emerald-50 text-growth border border-emerald-200/80 text-[11px] font-bold px-2 py-0.5 rounded-full tabular-nums">▲ +4,2% YoY</span>
+                        </div>
+                        <p id="kpiProfitValue" class="font-display font-extrabold text-2xl sm:text-[28px] text-bca-900 mt-2.5 leading-none tabular-nums">Rp45,2 T</p>
+                        <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-bca-100 text-[11px]">
+                            <span class="text-slate-500">PPOP Rp58,5 T</span>
+                            <span class="font-semibold text-bca-800 tabular-nums">3Q-26: Rp15,7 T</span>
+                        </div>
+                    </article>
+                </section>
+
+                <!-- STRIP 6 RASIO KESEHATAN KUNCI (Bank Only 9M-26, Hal. 12) -->
+                <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                    <div class="bg-white rounded-xl border border-[#DCEBFA] px-3.5 py-2.5 flex flex-col justify-between">
+                        <span class="text-[10.5px] font-semibold text-slate-500">NIM (3Q: 5,6%)</span>
+                        <div class="flex items-baseline justify-between mt-1">
+                            <span class="font-display font-extrabold text-lg text-bca-900 tabular-nums">5,4%</span>
+                            <span class="text-[10px] font-bold text-amber-600 tabular-nums">-40 bps</span>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl border border-[#DCEBFA] px-3.5 py-2.5 flex flex-col justify-between">
+                        <span class="text-[10.5px] font-semibold text-slate-500">ROE (After Tax)</span>
+                        <div class="flex items-baseline justify-between mt-1">
+                            <span class="font-display font-extrabold text-lg text-bca-900 tabular-nums">23,9%</span>
+                            <span class="text-[10px] font-bold text-growth tabular-nums">+9,6% vs Ind</span>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl border border-[#DCEBFA] px-3.5 py-2.5 flex flex-col justify-between">
+                        <span class="text-[10.5px] font-semibold text-slate-500">Cost to Income</span>
+                        <div class="flex items-baseline justify-between mt-1">
+                            <span class="font-display font-extrabold text-lg text-bca-900 tabular-nums">29,7%</span>
+                            <span class="text-[10px] font-bold text-bca-600 tabular-nums">Efisien</span>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl border border-[#DCEBFA] px-3.5 py-2.5 flex flex-col justify-between">
+                        <span class="text-[10.5px] font-semibold text-slate-500">NPL Gross</span>
+                        <div class="flex items-baseline justify-between mt-1">
+                            <span class="font-display font-extrabold text-lg text-bca-900 tabular-nums">1,8%</span>
+                            <span class="text-[10px] font-bold text-growth tabular-nums">Cov 167,5%</span>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl border border-[#DCEBFA] px-3.5 py-2.5 flex flex-col justify-between">
+                        <span class="text-[10.5px] font-semibold text-slate-500">LAR Consol</span>
+                        <div class="flex items-baseline justify-between mt-1">
+                            <span class="font-display font-extrabold text-lg text-bca-900 tabular-nums">4,6%</span>
+                            <span class="text-[10px] font-bold text-growth tabular-nums">-90 bps YoY</span>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl border border-[#DCEBFA] px-3.5 py-2.5 flex flex-col justify-between">
+                        <span class="text-[10.5px] font-semibold text-slate-500">CAR / LCR</span>
+                        <div class="flex items-baseline justify-between mt-1">
+                            <span class="font-display font-extrabold text-lg text-bca-900 tabular-nums">27,5%</span>
+                            <span class="text-[10px] font-bold text-bca-600 tabular-nums">LCR 265%</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- GRAFIK UTAMA RINGKASAN EKSEKUTIF (2 KOLOM BESAR) -->
+                <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <!-- Kiri (7 kolom): Analisis Dekomposisi Laba Rugi 9M-25 vs 9M-26 (Hal. 11) -->
+                    <div class="analytics-card lg:col-span-7 bg-white rounded-2xl border border-[#DCEBFA] p-5 flex flex-col">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div>
+                                <h2 class="font-display font-bold text-base text-bca-900">Analisis Laba Rugi Konsolidasi (9M-25 vs 9M-26)</h2>
+                                <p class="text-xs text-slate-500 mt-0.5">Non-Interest Income (+7,6%) &amp; penurunan provisi (-25,6%) mendongkrak Laba Bersih +4,2% YoY.</p>
+                            </div>
+                            <span class="text-[11px] font-bold text-bca-700 bg-bca-50 border border-bca-100 px-2.5 py-1 rounded-lg">Rp Triliun</span>
+                        </div>
+                        <div class="relative h-64 w-full flex-1">
+                            <canvas id="chartPnlOverview"></canvas>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-slate-100 text-center text-[11px]">
+                            <div class="bg-slate-50 rounded-lg py-1.5 px-2">
+                                <span class="text-slate-500 block">Fees &amp; Comm.</span>
+                                <strong class="text-bca-900 tabular-nums">Rp16,6 T <span class="text-growth">(+9,9%)</span></strong>
+                            </div>
+                            <div class="bg-slate-50 rounded-lg py-1.5 px-2">
+                                <span class="text-slate-500 block">Provisi (Net)</span>
+                                <strong class="text-bca-900 tabular-nums">Rp2,5 T <span class="text-growth">(-25,6%)</span></strong>
+                            </div>
+                            <div class="bg-slate-50 rounded-lg py-1.5 px-2">
+                                <span class="text-slate-500 block">3Q-26 Net Profit</span>
+                                <strong class="text-bca-900 tabular-nums">Rp15,7 T <span class="text-growth">(+5,6% QoQ)</span></strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kanan (5 kolom): Tren Neraca Utama (Aset, DPK, CASA, Kredit) -->
+                    <div class="analytics-card lg:col-span-5 bg-white rounded-2xl border border-[#DCEBFA] p-5 flex flex-col">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <div>
+                                <h2 class="font-display font-bold text-base text-bca-900">Tren Ekspansi Neraca</h2>
+                                <p class="text-xs text-slate-500 mt-0.5">Aset mencapai Rp1.642 T; Kredit tumbuh tercepat (+12,6% YoY).</p>
+                            </div>
+                            <span class="text-[11px] font-bold text-bca-700 bg-bca-50 border border-bca-100 px-2 py-1 rounded-lg">Rp T</span>
+                        </div>
+                        <div class="relative h-64 w-full flex-1">
+                            <canvas id="chartBalanceTrend"></canvas>
+                        </div>
+                        <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                            <span class="text-slate-500">Ekuitas Konsolidasi (Sep-26)</span>
+                            <span class="font-display font-extrabold text-bca-900 tabular-nums">Rp283 T <span class="text-growth text-[11px] font-bold">(+4,8% QoQ)</span></span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- =================================================================== -->
+            <!-- TAB 2: ANALISIS KREDIT & PENDANAAN (PORTFOLIO DEEP DIVE)             -->
+            <!-- =================================================================== -->
+            <div id="panel-portfolio" class="tab-panel hidden space-y-5">
+                <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <!-- Kiri (7 kolom): Komposisi Kredit per Segmen & Pertumbuhan YoY -->
+                    <div class="analytics-card lg:col-span-7 bg-white rounded-2xl border border-[#DCEBFA] p-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div>
+                                <h2 class="font-display font-bold text-base text-bca-900">Kredit per Segmen &amp; Laju Pertumbuhan (Sep-26)</h2>
+                                <p class="text-xs text-slate-500 mt-0.5">Segmen bisnis (Korporasi +20,9%, UKM +15,4%) mengompensasi kontraksi KKB (-20,6%).</p>
+                            </div>
+                            <span class="text-[11px] font-bold text-bca-700 bg-bca-50 border border-bca-100 px-2.5 py-1 rounded-lg">Total Rp1.063,1 T</span>
+                        </div>
+                        <div class="relative h-64 w-full">
+                            <canvas id="chartLoanSegments"></canvas>
+                        </div>
+                        <!-- Mini Insight Cards Utilisasi Korporasi & UKM (Hal. 14 & 15) -->
+                        <div class="grid grid-cols-3 gap-2.5 mt-4 pt-3 border-t border-slate-100 text-xs">
+                            <div class="bg-bca-50/80 border border-bca-100 rounded-xl p-2.5">
+                                <p class="text-[10.5px] font-semibold text-slate-500">Kredit Investasi Korp.</p>
+                                <p class="font-display font-extrabold text-bca-900 mt-0.5 tabular-nums">Rp287 T <span class="text-growth text-[11px]">+21%</span></p>
+                                <p class="text-[10px] text-bca-700 mt-0.5">Utilisasi: <strong>80%</strong></p>
+                            </div>
+                            <div class="bg-amber-50/70 border border-amber-200/60 rounded-xl p-2.5">
+                                <p class="text-[10.5px] font-semibold text-slate-500">Modal Kerja Korp.</p>
+                                <p class="font-display font-extrabold text-bca-900 mt-0.5 tabular-nums">Rp241 T <span class="text-growth text-[11px]">+20%</span></p>
+                                <p class="text-[10px] text-amber-800 mt-0.5">Utilisasi naik ke <strong>72%</strong></p>
+                            </div>
+                            <div class="bg-emerald-50/70 border border-emerald-200/60 rounded-xl p-2.5">
+                                <p class="text-[10.5px] font-semibold text-slate-500">Kredit UKM (SME)</p>
+                                <p class="font-display font-extrabold text-bca-900 mt-0.5 tabular-nums">Rp149,2 T <span class="text-growth text-[11px]">+15,4%</span></p>
+                                <p class="text-[10px] text-emerald-800 mt-0.5">Nasabah <strong>+33%</strong> (4 thn)</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kanan (5 kolom): Eksposur 7 Sektor Terbesar dengan Filter Interaktif -->
+                    <div class="analytics-card lg:col-span-5 bg-white rounded-2xl border border-[#DCEBFA] p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <div>
+                                    <h2 class="font-display font-bold text-base text-bca-900">Top 7 Sektor Ekonomi (Sep-26)</h2>
+                                    <p class="text-xs text-slate-500 mt-0.5">Transportasi (+39,2%) &amp; Manufaktur (+26,4%) pimpin ekspansi.</p>
+                                </div>
+                                <div class="inline-flex bg-slate-100 p-0.5 rounded-lg text-[10.5px] font-semibold no-print">
+                                    <button type="button" data-sector-filter="all" class="sector-filter-btn px-2 py-1 rounded-md bg-bca-600 text-white cursor-pointer">Semua</button>
+                                    <button type="button" data-sector-filter="high" class="sector-filter-btn px-2 py-1 rounded-md text-slate-600 hover:bg-white cursor-pointer">&gt;10% YoY</button>
+                                </div>
+                            </div>
+                            <div id="sectorListContainer" class="space-y-2.5">
+                                <!-- Diisi dinamis oleh JS -->
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
+                            <span>Sub-sektor Korporasi tercepat (YtD):</span>
+                            <strong class="text-bca-800">Pertanian/Perikanan +221%, IT +175%</strong>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- BARIS 2 TAB 2: KOMPOSISI DPK & PERTUMBUHAN AUM INVESTASI (Hal. 19) -->
+                <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <!-- Kiri (6 kolom): Komposisi DPK 5 Kuartal (CASA 84,8%) -->
+                    <div class="analytics-card lg:col-span-6 bg-white rounded-2xl border border-[#DCEBFA] p-5">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <div>
+                                <h2 class="font-display font-bold text-base text-bca-900">Struktur Dana Pihak Ketiga (DPK)</h2>
+                                <p class="text-xs text-slate-500 mt-0.5">Porsi dana murah CASA naik menjadi <strong>84,8%</strong> seiring penurunan Deposito (-3,7% YoY).</p>
+                            </div>
+                            <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">CASA 84,8%</span>
+                        </div>
+                        <div class="relative h-56 w-full">
+                            <canvas id="chartFundingMix"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Kanan (6 kolom): Total AUM Investasi 2022 - 9M26 (#1 Custody) -->
+                    <div class="analytics-card lg:col-span-6 bg-white rounded-2xl border border-[#DCEBFA] p-5">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <div>
+                                <h2 class="font-display font-bold text-base text-bca-900">Pertumbuhan AUM Investasi (2022–9M26)</h2>
+                                <p class="text-xs text-slate-500 mt-0.5">AUM tumbuh &gt;2,5x dalam 4 tahun ke <strong>Rp354 T</strong>; Peringkat #1 Kustodian 2026.</p>
+                            </div>
+                            <span class="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">Rank #1 Custody</span>
+                        </div>
+                        <div class="relative h-56 w-full">
+                            <canvas id="chartAumGrowth"></canvas>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- =================================================================== -->
+            <!-- TAB 3: RISIKO, KUALITAS ASET & BENCHMARK INDUSTRI (Hal. 7, 8, 12, 18)-->
+            <!-- =================================================================== -->
+            <div id="panel-risk" class="tab-panel hidden space-y-5">
+                <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <!-- Kiri (7 kolom): BCA vs Industri Perbankan Indonesia -->
+                    <div class="analytics-card lg:col-span-7 bg-white rounded-2xl border border-[#DCEBFA] p-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div>
+                                <h2 class="font-display font-bold text-base text-bca-900">Benchmark BCA vs Industri Perbankan (OJK/BI)</h2>
+                                <p class="text-xs text-slate-500 mt-0.5">BCA unggul signifikan pada profitabilitas (ROE/ROA), pertumbuhan UKM, serta kualitas kredit (NPL/LAR lebih rendah).</p>
+                            </div>
+                            <span class="text-[11px] font-bold text-bca-700 bg-bca-50 border border-bca-100 px-2.5 py-1 rounded-lg">Data Agt/Sep-26</span>
+                        </div>
+                        <div class="relative h-64 w-full">
+                            <canvas id="chartBenchmark"></canvas>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4 pt-3 border-t border-slate-100 text-xs">
+                            <div class="bg-emerald-50/70 rounded-xl p-2.5 border border-emerald-100">
+                                <span class="text-[10px] text-slate-500 block">Spread ROE vs Ind.</span>
+                                <strong class="font-display text-growth text-sm tabular-nums">+9,6% pts</strong>
+                            </div>
+                            <div class="bg-emerald-50/70 rounded-xl p-2.5 border border-emerald-100">
+                                <span class="text-[10px] text-slate-500 block">Spread LAR vs Ind.</span>
+                                <strong class="font-display text-growth text-sm tabular-nums">-4,0% pts</strong>
+                            </div>
+                            <div class="bg-blue-50/70 rounded-xl p-2.5 border border-blue-100">
+                                <span class="text-[10px] text-slate-500 block">Ruang Likuiditas LDR</span>
+                                <strong class="font-display text-bca-800 text-sm tabular-nums">79,8% vs 87,0%</strong>
+                            </div>
+                            <div class="bg-blue-50/70 rounded-xl p-2.5 border border-blue-100">
+                                <span class="text-[10px] text-slate-500 block">Pertumbuhan UKM</span>
+                                <strong class="font-display text-bca-800 text-sm tabular-nums">12,8x Industri</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kanan (5 kolom): Tren Kualitas Aset (LAR, SML, NPL 5 Kuartal) -->
+                    <div class="analytics-card lg:col-span-5 bg-white rounded-2xl border border-[#DCEBFA] p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <div>
+                                    <h2 class="font-display font-bold text-base text-bca-900">Tren LAR, SML &amp; NPL Konsolidasi</h2>
+                                    <p class="text-xs text-slate-500 mt-0.5">Rasio LAR konsisten membaik dari 5,5% (Sep-25) turun ke <strong>4,6%</strong>.</p>
+                                </div>
+                            </div>
+                            <div class="relative h-56 w-full">
+                                <canvas id="chartAssetQuality"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Rincian Komponen LAR Sep-26 (Hal. 18) -->
+                        <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-3 gap-2 text-center">
+                            <div class="bg-slate-50 rounded-xl p-2 border border-slate-200/70">
+                                <span class="text-[10px] text-slate-500 block">Restruk. Lancar</span>
+                                <strong class="text-xs font-extrabold text-bca-900 tabular-nums">Rp11,2 T</strong>
+                                <span class="text-[10px] font-bold text-growth block">-9,9% YoY</span>
+                            </div>
+                            <div class="bg-slate-50 rounded-xl p-2 border border-slate-200/70">
+                                <span class="text-[10px] text-slate-500 block">Special Mention</span>
+                                <strong class="text-xs font-extrabold text-bca-900 tabular-nums">Rp18,5 T</strong>
+                                <span class="text-[10px] font-bold text-growth block">1,7% (-6,5%)</span>
+                            </div>
+                            <div class="bg-slate-50 rounded-xl p-2 border border-slate-200/70">
+                                <span class="text-[10px] text-slate-500 block">NPL Gross</span>
+                                <strong class="text-xs font-extrabold text-bca-900 tabular-nums">Rp18,7 T</strong>
+                                <span class="text-[10px] font-bold text-growth block">1,8% (-3,3%)</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- BARIS 2 TAB 3: BANTALAN CADANGAN (COVERAGE) & COST OF CREDIT -->
+                <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="analytics-card bg-white rounded-2xl border border-[#DCEBFA] p-4 flex items-center justify-between gap-4">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500">NPL Coverage Ratio</p>
+                            <p class="font-display font-extrabold text-2xl text-bca-900 mt-1 tabular-nums">167,5%</p>
+                            <p class="text-[11px] text-growth font-semibold mt-0.5">+0,9% YoY • +2,0% QoQ</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-bca-50 text-bca-600 flex items-center justify-center shrink-0">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                        </div>
+                    </div>
+                    <div class="analytics-card bg-white rounded-2xl border border-[#DCEBFA] p-4 flex items-center justify-between gap-4">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500">LAR Coverage (Consol)</p>
+                            <p class="font-display font-extrabold text-2xl text-bca-900 mt-1 tabular-nums">71,4%</p>
+                            <p class="text-[11px] text-growth font-semibold mt-0.5">+1,8% YoY • +2,4% QoQ</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-growth flex items-center justify-center shrink-0">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </div>
+                    </div>
+                    <div class="analytics-card bg-white rounded-2xl border border-[#DCEBFA] p-4 flex items-center justify-between gap-4">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500">Cost of Credit (After Recov.)</p>
+                            <p class="font-display font-extrabold text-2xl text-bca-900 mt-1 tabular-nums">0,3%</p>
+                            <p class="text-[11px] text-growth font-semibold mt-0.5">Turun dari 0,4% (9M-25) • Recovery +114,8%</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"/></svg>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- =================================================================== -->
+            <!-- TAB 4: TRANSFORMASI DIGITAL, AI & KEUANGAN BERKELANJUTAN (ESG)      -->
+            <!-- =================================================================== -->
+            <div id="panel-digital" class="tab-panel hidden space-y-5">
+                <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <!-- Kiri (6 kolom): Tren Portofolio Keuangan Berkelanjutan (Hal. 28) -->
+                    <div class="analytics-card lg:col-span-6 bg-white rounded-2xl border border-[#DCEBFA] p-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div>
+                                <h2 class="font-display font-bold text-base text-bca-900">Portofolio Keuangan Berkelanjutan (ESG)</h2>
+                                <p class="text-xs text-slate-500 mt-0.5">Tumbuh <strong>+16,3% YoY</strong> ke Rp280 T (26,4% total kredit, CAGR 12,1%).</p>
+                            </div>
+                            <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">Hijau +33,6% YoY</span>
+                        </div>
+                        <div class="relative h-56 w-full">
+                            <canvas id="chartEsgGrowth"></canvas>
+                        </div>
+                        <!-- Rincian Sektor Hijau -->
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-4 pt-3 border-t border-slate-100 text-[11px]">
+                            <div class="bg-emerald-50/70 rounded-xl p-2 border border-emerald-100">
+                                <span class="text-slate-500 block">Energi Terbarukan</span>
+                                <strong class="text-bca-900 tabular-nums">Rp6,8 T <span class="text-growth">+134%</span></strong>
+                            </div>
+                            <div class="bg-emerald-50/70 rounded-xl p-2 border border-emerald-100">
+                                <span class="text-slate-500 block">Bangunan Hijau</span>
+                                <strong class="text-bca-900 tabular-nums">Rp7,0 T <span class="text-growth">+24%</span></strong>
+                            </div>
+                            <div class="bg-emerald-50/70 rounded-xl p-2 border border-emerald-100">
+                                <span class="text-slate-500 block">Produk Ramah Lingk.</span>
+                                <strong class="text-bca-900 tabular-nums">Rp4,3 T <span class="text-growth">+31%</span></strong>
+                            </div>
+                            <div class="bg-blue-50/70 rounded-xl p-2 border border-blue-100">
+                                <span class="text-slate-500 block">Pembiayaan EV</span>
+                                <strong class="text-bca-900 tabular-nums">Rp3,9 T <span class="text-growth">+20%</span></strong>
+                            </div>
+                            <div class="bg-blue-50/70 rounded-xl p-2 border border-blue-100">
+                                <span class="text-slate-500 block">Sust.-Linked Loan</span>
+                                <strong class="text-bca-900 tabular-nums">Rp3,4 T <span class="text-growth">+27%</span></strong>
+                            </div>
+                            <div class="bg-blue-50/70 rounded-xl p-2 border border-blue-100">
+                                <span class="text-slate-500 block">Pengolahan Limbah Air</span>
+                                <strong class="text-bca-900 tabular-nums">Rp2,9 T <span class="text-growth">+35%</span></strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kanan (6 kolom): Migrasi Digital myBCA & Dampak Terukur AI (Hal. 20, 21, 24, 25) -->
+                    <div class="analytics-card lg:col-span-6 bg-white rounded-2xl border border-[#DCEBFA] p-5 flex flex-col justify-between space-y-4">
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <div>
+                                    <h2 class="font-display font-bold text-base text-bca-900">Dominasi Digital &amp; Akselerasi myBCA</h2>
+                                    <p class="text-xs text-slate-500 mt-0.5">Nilai transaksi myBCA melampaui BCA Mobile (51% vs 49%) dalam 4 tahun.</p>
+                                </div>
+                                <span class="text-[11px] font-bold text-bca-700 bg-bca-50 border border-bca-100 px-2.5 py-1 rounded-lg">99,8% Digital</span>
+                            </div>
+
+                            <!-- Visualisasi Shift myBCA 9M22 -> 9M26 -->
+                            <div class="space-y-2.5 bg-slate-50/80 border border-slate-200/70 rounded-xl p-3.5">
+                                <div>
+                                    <div class="flex justify-between text-[11px] font-semibold mb-1">
+                                        <span class="text-slate-600">9M 2022 (Komposisi Nilai Trx Mobile)</span>
+                                        <span class="text-bca-800">myBCA 8% • BCA Mobile 92%</span>
+                                    </div>
+                                    <div class="w-full h-3.5 rounded-full bg-[#B5D6F8] overflow-hidden flex">
+                                        <div class="bg-bca-700 h-full" style="width: 8%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-[11px] font-semibold mb-1">
+                                        <span class="text-bca-900 font-bold">9M 2026 (Komposisi Nilai Trx Mobile)</span>
+                                        <span class="text-bca-700 font-bold">myBCA 51% • BCA Mobile 49%</span>
+                                    </div>
+                                    <div class="w-full h-3.5 rounded-full bg-[#B5D6F8] overflow-hidden flex">
+                                        <div class="bg-gradient-to-r from-bca-700 to-sky-500 h-full" style="width: 51%"></div>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-3 gap-2 pt-2 text-center text-[11px]">
+                                    <div class="bg-white rounded-lg p-2 border border-blue-100">
+                                        <span class="text-slate-500 block">User myBCA</span>
+                                        <strong class="text-bca-900">↑23x <span class="text-growth">(+51% YoY)</span></strong>
+                                    </div>
+                                    <div class="bg-white rounded-lg p-2 border border-blue-100">
+                                        <span class="text-slate-500 block">Vol. Trx myBCA</span>
+                                        <strong class="text-bca-900">↑25x <span class="text-growth">(+40% YoY)</span></strong>
+                                    </div>
+                                    <div class="bg-white rounded-lg p-2 border border-blue-100">
+                                        <span class="text-slate-500 block">Buka Rek. Online</span>
+                                        <strong class="text-bca-900">~58% <span class="text-bca-600">(12k/hr)</span></strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Kartu Dampak AI Terukur (Hal. 24 & 25) -->
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <h3 class="font-display font-bold text-sm text-bca-900">Dampak Operasional AI &amp; In-House LLM</h3>
+                                <span class="text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-full">ISO 42001:2023 #1 Dunia</span>
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                                <div class="rounded-xl bg-gradient-to-b from-indigo-50/80 to-white border border-indigo-100 p-2.5">
+                                    <p class="font-display font-extrabold text-lg text-indigo-900 tabular-nums">-98%</p>
+                                    <p class="text-[10px] text-slate-600 leading-tight mt-0.5">Waktu valuasi agunan (18 hr → 3 jam)</p>
+                                </div>
+                                <div class="rounded-xl bg-gradient-to-b from-blue-50/80 to-white border border-blue-100 p-2.5">
+                                    <p class="font-display font-extrabold text-lg text-bca-900 tabular-nums">~4 mnt</p>
+                                    <p class="text-[10px] text-slate-600 leading-tight mt-0.5">Onboarding nasabah AI (dari 8 mnt)</p>
+                                </div>
+                                <div class="rounded-xl bg-gradient-to-b from-emerald-50/80 to-white border border-emerald-100 p-2.5">
+                                    <p class="font-display font-extrabold text-lg text-growth tabular-nums">+31%</p>
+                                    <p class="text-[10px] text-slate-600 leading-tight mt-0.5">Profit Wealth Product via AI Profiling</p>
+                                </div>
+                                <div class="rounded-xl bg-gradient-to-b from-sky-50/80 to-white border border-sky-100 p-2.5">
+                                    <p class="font-display font-extrabold text-lg text-sky-900 tabular-nums">&gt;19 Jt</p>
+                                    <p class="text-[10px] text-slate-600 leading-tight mt-0.5">Dokumen diproses LLM On-Premise</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- =================================================================== -->
+            <!-- TAB 5: KONTEKS MAKROEKONOMI, SAHAM & EKSPLORASI DATA LENGKAP        -->
+            <!-- =================================================================== -->
+            <div id="panel-explorer" class="tab-panel hidden space-y-5">
+                <!-- Baris Makroekonomi & Profil Saham BBCA (Hal. 4, 5, 32) -->
+                <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <!-- Kiri (7 kolom): Indikator Makroekonomi Indonesia Sep/Okt 2026 -->
+                    <div class="analytics-card lg:col-span-7 bg-white rounded-2xl border border-[#DCEBFA] p-5">
+                        <div class="flex items-center justify-between mb-3">
+                            <div>
+                                <h2 class="font-display font-bold text-base text-bca-900">Konteks Makroekonomi (Per Sep/Okt 2026)</h2>
+                                <p class="text-xs text-slate-500 mt-0.5">PMI &amp; surplus dagang rebound, namun volatilitas ekuitas &amp; yield global menekan Rupiah.</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                            <div class="rounded-xl bg-emerald-50/60 border border-emerald-200/70 p-3">
+                                <span class="text-[10.5px] font-semibold text-slate-500">Manufacturing PMI</span>
+                                <p class="font-display font-extrabold text-xl text-bca-900 mt-1 tabular-nums">52,4</p>
+                                <span class="text-[10px] font-bold text-growth">Rebound ke Ekspansi</span>
+                            </div>
+                            <div class="rounded-xl bg-emerald-50/60 border border-emerald-200/70 p-3">
+                                <span class="text-[10.5px] font-semibold text-slate-500">Surplus Dagang ID</span>
+                                <p class="font-display font-extrabold text-xl text-bca-900 mt-1 tabular-nums">$3,55 Bn</p>
+                                <span class="text-[10px] font-bold text-growth">Ekspor ke Tiongkok naik</span>
+                            </div>
+                            <div class="rounded-xl bg-blue-50/60 border border-blue-200/70 p-3">
+                                <span class="text-[10.5px] font-semibold text-slate-500">Indeks Transaksi Bisnis</span>
+                                <p class="font-display font-extrabold text-xl text-bca-900 mt-1 tabular-nums">126,3</p>
+                                <span class="text-[10px] font-bold text-bca-700">vs 118,7 (Sep-25)</span>
+                            </div>
+                            <div class="rounded-xl bg-amber-50/60 border border-amber-200/70 p-3">
+                                <span class="text-[10.5px] font-semibold text-slate-500">Kurs USD/IDR (15 Okt)</span>
+                                <p class="font-display font-extrabold text-xl text-bca-900 mt-1 tabular-nums">18.043</p>
+                                <span class="text-[10px] font-bold text-amber-700">Tekanan arus keluar saham</span>
+                            </div>
+                            <div class="rounded-xl bg-amber-50/60 border border-amber-200/70 p-3">
+                                <span class="text-[10.5px] font-semibold text-slate-500">Inflasi / Pangan (Sep)</span>
+                                <p class="font-display font-extrabold text-xl text-bca-900 mt-1 tabular-nums">3,28% <span class="text-xs font-bold text-amber-700">/ 5,0%</span></p>
+                                <span class="text-[10px] font-semibold text-slate-500">Risiko El Nino pangan</span>
+                            </div>
+                            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                                <span class="text-[10.5px] font-semibold text-slate-500">Yield Obligasi 10Y</span>
+                                <p class="font-display font-extrabold text-xl text-bca-900 mt-1 tabular-nums">7,18% <span class="text-xs font-semibold text-slate-500">(IDR)</span></p>
+                                <span class="text-[10px] font-semibold text-slate-500">US 10Y: 5,11% • Indo USD: 6,14%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kanan (5 kolom): Struktur Kepemilikan Saham & Rating Kredit (Hal. 32) -->
+                    <div class="analytics-card lg:col-span-5 bg-white rounded-2xl border border-[#DCEBFA] p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <h2 class="font-display font-bold text-base text-bca-900">Saham BBCA &amp; Peringkat Kredit</h2>
+                                <span class="text-[11px] font-bold text-bca-700 bg-bca-50 border border-bca-100 px-2 py-0.5 rounded-lg">123,3 M Saham</span>
+                            </div>
+                            <!-- Bar Kepemilikan Saham -->
+                            <div class="mb-3">
+                                <div class="w-full h-3.5 rounded-full overflow-hidden flex bg-slate-100">
+                                    <div class="bg-bca-700 h-full" style="width: 54.94%" title="PT Dwimuria Investama Andalan: 54,94%"></div>
+                                    <div class="bg-sky-400 h-full" style="width: 44.71%" title="Publik: 44,71%"></div>
+                                    <div class="bg-slate-400 h-full" style="width: 0.35%" title="Saham Treasuri: 0,35%"></div>
+                                </div>
+                                <div class="flex flex-wrap justify-between gap-2 mt-2 text-[11px]">
+                                    <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-bca-700"></span>Dwimuria <strong>54,94%</strong></span>
+                                    <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-400"></span>Publik <strong>44,71%</strong></span>
+                                    <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-slate-400"></span>Treasuri <strong>0,35%</strong></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5 text-xs pt-2 border-t border-slate-100">
+                            <div class="bg-bca-50/80 border border-bca-100 rounded-xl p-2.5">
+                                <p class="text-[10px] font-bold uppercase text-bca-600">Pefindo (Mar 2026)</p>
+                                <p class="font-display font-extrabold text-sm text-bca-900 mt-0.5">idAAA / Stable</p>
+                                <p class="text-[10px] text-slate-500">Sub Bond I: idAA/Stable</p>
+                            </div>
+                            <div class="bg-bca-50/80 border border-bca-100 rounded-xl p-2.5">
+                                <p class="text-[10px] font-bold uppercase text-bca-600">Fitch Ratings (Apr 2026)</p>
+                                <p class="font-display font-extrabold text-sm text-bca-900 mt-0.5">AAA (idn) / BBB</p>
+                                <p class="text-[10px] text-slate-500">Nat. Short-Term: F1+(idn)</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TABEL EKSPLORASI DATA INTERAKTIF (Cari, Filter Kategori, Sortir) -->
+                <section class="analytics-card bg-white rounded-2xl border border-[#DCEBFA] p-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="font-display font-bold text-base text-bca-900">Eksplorasi Dataset Keuangan 9M 2026</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Cari metrik, saring kategori, atau urutkan berdasarkan laju pertumbuhan YoY.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 no-print">
+                            <input id="tableSearch" type="text" placeholder="Cari metrik (mis. CASA, NIM, UKM)..." class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-bca-500 w-52 sm:w-56" />
+                            <select id="tableCategory" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-bca-900 bg-slate-50 focus:outline-none focus:border-bca-500 cursor-pointer">
+                                <option value="ALL">Semua Kategori</option>
+                                <option value="Neraca">Neraca (Rp T)</option>
+                                <option value="Laba Rugi">Laba Rugi (Rp T)</option>
+                                <option value="Segmen Kredit">Segmen Kredit (Rp T)</option>
+                                <option value="Rasio Utama">Rasio Utama (%)</option>
+                            </select>
+                            <button id="btnSortYoy" type="button" class="px-3 py-1.5 rounded-xl border border-bca-200 bg-bca-50 hover:bg-bca-100 text-bca-800 text-xs font-bold transition cursor-pointer">
+                                Urutkan YoY ↕
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto rounded-xl border border-slate-200/90">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50 text-bca-900 font-bold border-b border-slate-200">
+                                <tr>
+                                    <th class="py-2.5 px-3.5">Kategori</th>
+                                    <th class="py-2.5 px-3.5">Indikator / Metrik</th>
+                                    <th class="py-2.5 px-3.5 text-right">Pembanding (25)</th>
+                                    <th class="py-2.5 px-3.5 text-right">Realisasi 9M/Sep-26</th>
+                                    <th class="py-2.5 px-3.5 text-right">Perubahan YoY</th>
+                                    <th class="py-2.5 px-3.5 text-right">Perubahan QoQ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dataExplorerBody" class="divide-y divide-slate-100 text-slate-700 tabular-nums">
+                                <!-- Diisi oleh JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+        </div>
+
+        <!-- ==================== FOOTER ==================== -->
+        <footer class="px-5 sm:px-8 py-3.5 bg-white border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500">
+            <p class="text-center sm:text-left">
+                <strong class="text-bca-900 font-semibold">Sumber Data:</strong> Presentasi Perusahaan PT Bank Central Asia Tbk — 9M26 Results (27 Oktober 2026) • Data per 30 September 2026
+            </p>
+            <div class="flex items-center gap-2 shrink-0">
+                <span class="font-display font-extrabold text-bca-700 tracking-tight">BCA</span>
+                <span class="text-bca-400">•</span>
+                <span class="text-bca-900 font-medium">Senantiasa di <em class="italic font-semibold text-bca-700">Sisi Anda</em></span>
+            </div>
+        </footer>
+    </main>
+
+    <!-- Notifikasi Toast (Non-Blokir, Pengganti alert()) -->
+    <div id="toastBox" class="fixed bottom-4 right-4 z-50 hidden items-center gap-2.5 bg-bca-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-xl border border-white/15 max-w-sm no-print" role="status" aria-live="polite">
+        <span id="toastDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+        <span id="toastText"></span>
+    </div>
+
+    <!-- ==================== SCRIPT ANALITIK & VISUALISASI ==================== -->
+    <script>
+        (function () {
+            'use strict';
+
+            // =====================================================================
+            // 1. DATASET TERSTRUKTUR & TERVERIFIKASI DARI PDF 9M26 BCA (36 HALAMAN)
+            // =====================================================================
+            const kpiGrowthByBasis = {
+                yoy: {
+                    loan: { text: '▲ +12,6% YoY', positive: true },
+                    dpk: { text: '▲ +8,0% YoY', positive: true },
+                    casa: { text: '▲ +10,4% YoY', positive: true },
+                    profitLabel: 'Laba Bersih 9M-26',
+                    profitVal: 'Rp45,2 T',
+                    profit: { text: '▲ +4,2% YoY', positive: true }
+                },
+                ytd: {
+                    loan: { text: '▲ +7,1% YtD', positive: true },
+                    dpk: { text: '▲ +4,2% YtD', positive: true },
+                    casa: { text: '▲ +5,5% YtD', positive: true },
+                    profitLabel: 'Laba Bersih 9M-26',
+                    profitVal: 'Rp45,2 T',
+                    profit: { text: '▲ +4,2% YoY (9M)', positive: true }
+                },
+                qoq: {
+                    loan: { text: '▲ +2,7% QoQ', positive: true },
+                    dpk: { text: '▲ +1,3% QoQ', positive: true },
+                    casa: { text: '▲ +1,9% QoQ', positive: true },
+                    profitLabel: 'Laba Bersih 3Q-26',
+                    profitVal: 'Rp15,7 T',
+                    profit: { text: '▲ +5,6% QoQ', positive: true }
+                }
+            };
+
+            const tabInsights = {
+                overview: {
+                    tag: 'Temuan Analisis Eksekutif',
+                    body: 'Akselerasi kredit <strong>+12,6% YoY</strong> (Rp1.063,1 T) melampaui pertumbuhan DPK (+8,0%), mendorong ekspansi LDR sehat ke <strong>79,8%</strong> dengan profitabilitas unggul (<strong>ROE 23,9%</strong> vs industri 14,3%).',
+                    badge: 'Kinerja Solid • Outperform Industri'
+                },
+                portfolio: {
+                    tag: 'Temuan Analisis Portofolio Kredit & Pendanaan',
+                    body: 'Terjadi divergensi tajam: Kredit bisnis melesat (<strong>Korporasi +20,9%</strong>, <strong>UKM +15,4%</strong>) sementara KKB terkontraksi <strong>-20,6%</strong>. Di sisi dana, <strong>CASA 84,8%</strong> &amp; AUM Rp354 T (#1 Kustodian) menjaga biaya dana tetap sangat kompetitif.',
+                    badge: 'Motor Pertumbuhan: Korporasi & UKM'
+                },
+                risk: {
+                    tag: 'Temuan Analisis Risiko & Benchmark Industri',
+                    body: 'Kualitas aset BCA jauh lebih tangguh dibanding rata-rata industri: <strong>NPL 1,8% vs 2,1%</strong> dan <strong>LAR 4,6% vs 8,6%</strong>, ditopang cadangan sangat tebal (NPL Coverage <strong>167,5%</strong>) serta Cost of Credit rendah di <strong>0,3%</strong>.',
+                    badge: 'Profil Risiko Sangat Konservatif'
+                },
+                digital: {
+                    tag: 'Temuan Analisis Transformasi Digital, AI & ESG',
+                    body: '<strong>myBCA</strong> kini menguasai <strong>51%</strong> nilai transaksi mobile (naik dari 8% di 9M22). Investasi AI tersertifikasi <strong>ISO 42001:2023</strong> memangkas waktu valuasi agunan <strong>98%</strong>, sementara Pembiayaan Hijau melonjak <strong>+33,6% YoY</strong>.',
+                    badge: 'Digital-First & Pemimpin ESG'
+                },
+                explorer: {
+                    tag: 'Temuan Analisis Makro & Valuasi Pasar',
+                    body: 'Meski PMI Manufaktur (<strong>52,4</strong>) dan neraca dagang (<strong>+$3,55 Bn</strong>) pulih, pelemahan Rupiah ke <strong>18.043</strong> &amp; yield SBN 10Y <strong>7,18%</strong> menuntut disiplin likuiditas—posisi di mana BCA unggul dengan LCR <strong>265,3%</strong> &amp; rating <strong>idAAA</strong>.',
+                    badge: 'Kapitalisasi Pasar #1: Rp748 T'
+                }
+            };
+
+            const topSectorsData = [
+                { name: 'Manufaktur', os: 250.9, share: '23,6%', yoy: 26.4, qoq: '+9,3%' },
+                { name: 'Perdagangan (Trading)', os: 204.7, share: '19,3%', yoy: 8.6, qoq: '+2,2%' },
+                { name: 'Rumah Tangga (Household)', os: 157.4, share: '14,8%', yoy: -3.6, qoq: '-1,6%' },
+                { name: 'Jasa Bisnis (Biz. Services)', os: 143.2, share: '13,5%', yoy: 3.1, qoq: '-1,7%' },
+                { name: 'Transportasi', os: 95.5, share: '9,0%', yoy: 39.2, qoq: '+7,0%' },
+                { name: 'Pertanian (Agriculture)', os: 45.1, share: '4,2%', yoy: 14.5, qoq: '+2,0%' },
+                { name: 'Konstruksi', os: 42.8, share: '4,0%', yoy: -1.6, qoq: '-3,9%' }
+            ];
+
+            const masterDataset = [
+                { cat: 'Neraca', metric: 'Total Aset (Konsolidasi)', prev: 'Rp1.539 T', curr: 'Rp1.642 T', yoy: 6.7, yoyStr: '+6,7%', qoq: '-1,1%' },
+                { cat: 'Neraca', metric: 'Total Kredit (O/S)', prev: 'Rp944,1 T', curr: 'Rp1.063,1 T', yoy: 12.6, yoyStr: '+12,6%', qoq: '+2,7%' },
+                { cat: 'Neraca', metric: 'Dana Pihak Ketiga (DPK)', prev: 'Rp1.204,7 T', curr: 'Rp1.301,3 T', yoy: 8.0, yoyStr: '+8,0%', qoq: '+1,3%' },
+                { cat: 'Neraca', metric: 'CASA (Giro & Tabungan)', prev: 'Rp999,0 T', curr: 'Rp1.103,2 T', yoy: 10.4, yoyStr: '+10,4%', qoq: '+1,9%' },
+                { cat: 'Neraca', metric: 'Giro (Current Accounts)', prev: 'Rp403,0 T', curr: 'Rp463,1 T', yoy: 14.9, yoyStr: '+14,9%', qoq: '+4,2%' },
+                { cat: 'Neraca', metric: 'Tabungan (Savings)', prev: 'Rp596,0 T', curr: 'Rp640,1 T', yoy: 7.4, yoyStr: '+7,4%', qoq: '+0,4%' },
+                { cat: 'Neraca', metric: 'Deposito Berjangka', prev: 'Rp206,0 T', curr: 'Rp198,1 T', yoy: -3.7, yoyStr: '-3,7%', qoq: '-1,8%' },
+                { cat: 'Neraca', metric: 'Total AUM Investasi', prev: 'Rp305 T*', curr: 'Rp354 T', yoy: 16.0, yoyStr: '+16,0%', qoq: 'N/A' },
+                { cat: 'Neraca', metric: 'Total Ekuitas', prev: 'Rp276 T', curr: 'Rp283 T', yoy: 2.5, yoyStr: '+2,5%', qoq: '+4,8%' },
+                { cat: 'Laba Rugi', metric: 'Pendapatan Operasional', prev: 'Rp82,9 T', curr: 'Rp85,3 T', yoy: 2.9, yoyStr: '+2,9%', qoq: '+5,1%' },
+                { cat: 'Laba Rugi', metric: 'Pendapatan Bunga Bersih (NII)', prev: 'Rp64,1 T', curr: 'Rp64,9 T', yoy: 1.2, yoyStr: '+1,2%', qoq: '+5,2%' },
+                { cat: 'Laba Rugi', metric: 'Pendapatan Non-Bunga', prev: 'Rp18,7 T', curr: 'Rp20,1 T', yoy: 7.6, yoyStr: '+7,6%', qoq: '+5,2%' },
+                { cat: 'Laba Rugi', metric: 'Fee & Komisi', prev: 'Rp15,1 T', curr: 'Rp16,6 T', yoy: 9.9, yoyStr: '+9,9%', qoq: '+1,2%' },
+                { cat: 'Laba Rugi', metric: 'Beban Operasional (OpEx)', prev: 'Rp25,8 T', curr: 'Rp26,8 T', yoy: 3.7, yoyStr: '+3,7%', qoq: '+5,2%' },
+                { cat: 'Laba Rugi', metric: 'PPOP (Laba Operasional Pra-Provisi)', prev: 'Rp57,1 T', curr: 'Rp58,5 T', yoy: 2.5, yoyStr: '+2,5%', qoq: '+5,1%' },
+                { cat: 'Laba Rugi', metric: 'Beban Provisi (Net Recovery)', prev: 'Rp3,4 T', curr: 'Rp2,5 T', yoy: -25.6, yoyStr: '-25,6%', qoq: '+19,4%' },
+                { cat: 'Laba Rugi', metric: 'Laba Bersih (Net Profit)', prev: 'Rp43,4 T', curr: 'Rp45,2 T', yoy: 4.2, yoyStr: '+4,2%', qoq: '+5,6%' },
+                { cat: 'Segmen Kredit', metric: 'Kredit Korporasi', prev: 'Rp436,8 T*', curr: 'Rp528,1 T', yoy: 20.9, yoyStr: '+20,9%', qoq: '+2,9%' },
+                { cat: 'Segmen Kredit', metric: 'Kredit Komersial', prev: 'Rp142,9 T*', curr: 'Rp154,1 T', yoy: 7.8, yoyStr: '+7,8%', qoq: '+0,1%' },
+                { cat: 'Segmen Kredit', metric: 'Kredit UKM (SME)', prev: 'Rp129,3 T*', curr: 'Rp149,2 T', yoy: 15.4, yoyStr: '+15,4%', qoq: '+10,8%' },
+                { cat: 'Segmen Kredit', metric: 'Kredit Konsumer — KPR (Mortgages)', prev: 'Rp138,7 T*', curr: 'Rp143,7 T', yoy: 3.6, yoyStr: '+3,6%', qoq: '-0,4%' },
+                { cat: 'Segmen Kredit', metric: 'Kredit Konsumer — KKB (Vehicles)', prev: 'Rp61,3 T*', curr: 'Rp48,7 T', yoy: -20.6, yoyStr: '-20,6%', qoq: '-5,1%' },
+                { cat: 'Segmen Kredit', metric: 'Kredit Konsumer — Personal Loans', prev: 'Rp23,6 T*', curr: 'Rp26,3 T', yoy: 11.5, yoyStr: '+11,5%', qoq: '+3,2%' },
+                { cat: 'Segmen Kredit', metric: 'Pembiayaan Syariah (incl. Ijarah)', prev: 'Rp12,2 T*', curr: 'Rp14,0 T', yoy: 14.3, yoyStr: '+14,3%', qoq: '+2,9%' },
+                { cat: 'Segmen Kredit', metric: 'Portofolio Keuangan Berkelanjutan', prev: 'Rp241 T', curr: 'Rp280 T', yoy: 16.3, yoyStr: '+16,3%', qoq: 'N/A' },
+                { cat: 'Rasio Utama', metric: 'Net Interest Margin (NIM)', prev: '5,8%', curr: '5,4%', yoy: -0.4, yoyStr: '-0,4%', qoq: '+0,3%' },
+                { cat: 'Rasio Utama', metric: 'Return on Equity (ROE)', prev: '24,1%', curr: '23,9%', yoy: -0.2, yoyStr: '-0,2%', qoq: '+0,3%' },
+                { cat: 'Rasio Utama', metric: 'Return on Assets (ROA)', prev: '4,0%', curr: '3,8%', yoy: -0.2, yoyStr: '-0,2%', qoq: '+0,2%' },
+                { cat: 'Rasio Utama', metric: 'Cost to Income Ratio (CIR)', prev: '29,2%', curr: '29,7%', yoy: 0.5, yoyStr: '+0,5%', qoq: '-0,6%' },
+                { cat: 'Rasio Utama', metric: 'Capital Adequacy Ratio (CAR)', prev: '29,9%', curr: '27,5%', yoy: -2.4, yoyStr: '-2,4%', qoq: '+0,7%' },
+                { cat: 'Rasio Utama', metric: 'Loan to Deposit Ratio (LDR)', prev: '75,6%', curr: '79,8%', yoy: 4.2, yoyStr: '+4,2%', qoq: '+1,1%' },
+                { cat: 'Rasio Utama', metric: 'NPL Gross (Bank Only)', prev: '2,1%', curr: '1,8%', yoy: -0.3, yoyStr: '-0,3%', qoq: '-0,1%' },
+                { cat: 'Rasio Utama', metric: 'Loan at Risk (LAR)', prev: '5,5%', curr: '4,6%', yoy: -0.9, yoyStr: '-0,9%', qoq: '-0,3%' }
+            ];
+
+            // Penyimpan instance Chart.js agar tidak duplikat
+            const charts = {};
+            let activeTab = 'overview';
+            let sortDirection = 0; // 0: default, 1: desc YoY, -1: asc YoY
+            let logoCorsReady = false;
+
+            // =====================================================================
+            // 2. HELPER UI (TOAST & CORS LOGO RESOLVER)
+            // =====================================================================
+            let toastTimer = null;
+            function showToast(message, isWarning = false) {
+                const box = document.getElementById('toastBox');
+                const text = document.getElementById('toastText');
+                const dot = document.getElementById('toastDot');
+                if (!box || !text || !dot) return;
+                text.textContent = message;
+                dot.className = isWarning
+                    ? 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0'
+                    : 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+                box.classList.remove('hidden');
+                box.classList.add('flex');
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    box.classList.add('hidden');
+                    box.classList.remove('flex');
+                }, 3800);
+            }
+
+            async function upgradeBcaLogoWithCors() {
+                const imgEl = document.getElementById('bcaLogoImg');
+                if (!imgEl) return;
+                try {
+                    const apiUrl = 'https://commons.wikimedia.org/w/api.php?action=query&titles=File:Bank_Central_Asia.svg&prop=imageinfo&iiprop=url&iiurlwidth=640&format=json&origin=*';
+                    const res = await fetch(apiUrl);
+                    if (!res.ok) return;
+                    const json = await res.json();
+                    const pages = json && json.query && json.query.pages;
+                    if (!pages) return;
+                    const firstPage = pages[Object.keys(pages)[0]];
+                    const info = firstPage && firstPage.imageinfo && firstPage.imageinfo[0];
+                    const directPngUrl = info && (info.thumburl || info.url);
+                    if (!directPngUrl) return;
+
+                    const corsImg = new Image();
+                    corsImg.crossOrigin = 'anonymous';
+                    corsImg.onload = () => {
+                        imgEl.crossOrigin = 'anonymous';
+                        imgEl.src = directPngUrl;
+                        imgEl.style.display = '';
+                        const fb = document.getElementById('bcaLogoFallback');
+                        if (fb) fb.classList.add('hidden');
+                        logoCorsReady = true;
+                    };
+                    corsImg.src = directPngUrl;
+                } catch (err) {
+                    console.warn('Logo BCA fallback aktif:', err);
+                }
+            }
+
+            // =====================================================================
+            // 3. INISIALISASI CHART PER TAB (Chart.js 4)
+            // =====================================================================
+            function commonChartOptions(yUnit = '') {
+                return {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                boxWidth: 8,
+                                padding: 14,
+                                font: { family: 'Inter', size: 11, weight: '600' },
+                                color: '#334155'
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#082552',
+                            titleFont: { family: 'Plus Jakarta Sans', size: 12, weight: '700' },
+                            bodyFont: { family: 'Inter', size: 11 },
+                            padding: 10,
+                            cornerRadius: 10,
+                            callbacks: {
+                                label: (ctx) => {
+                                    const val = ctx.parsed.y !== undefined ? ctx.parsed.y : ctx.parsed.x;
+                                    return ` ${ctx.dataset.label}: ${Number(val).toLocaleString('id-ID')}${yUnit}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Inter', size: 11, weight: '600' }, color: '#475569' }
+                        },
+                        y: {
+                            grid: { color: '#E8F0FA', borderDash: [4, 4] },
+                            border: { display: false },
+                            ticks: { font: { family: 'Inter', size: 10 }, color: '#64748B' }
+                        }
+                    }
+                };
+            }
+
+            function initOverviewCharts() {
+                if (typeof window.Chart !== 'function') return;
+
+                // Chart 1: Laba Rugi 9M-25 vs 9M-26
+                if (!charts.pnl) {
+                    const ctx = document.getElementById('chartPnlOverview');
+                    if (ctx) {
+                        charts.pnl = new Chart(ctx, {
+                            type: 'bar',
+                            data: {
+                                labels: ['Pend. Operasional', 'Bunga Bersih (NII)', 'Non-Bunga', 'Beban OpEx', 'PPOP', 'Laba Bersih'],
+                                datasets: [
+                                    {
+                                        label: '9M-25',
+                                        data: [82.9, 64.1, 18.7, 25.8, 57.1, 43.4],
+                                        backgroundColor: '#BFDDFC',
+                                        borderRadius: 6,
+                                        barPercentage: 0.72
+                                    },
+                                    {
+                                        label: '9M-26',
+                                        data: [85.3, 64.9, 20.1, 26.8, 58.5, 45.2],
+                                        backgroundColor: ['#00529C', '#0066CC', '#0EA5E9', '#64748B', '#004282', '#128056'],
+                                        borderRadius: 6,
+                                        barPercentage: 0.72
+                                    }
+                                ]
+                            },
+                            options: commonChartOptions(' T')
+                        });
+                    }
+                }
+
+                // Chart 2: Tren Neraca (Aset, DPK, CASA, Kredit)
+                if (!charts.balance) {
+                    const ctx = document.getElementById('chartBalanceTrend');
+                    if (ctx) {
+                        charts.balance = new Chart(ctx, {
+                            type: 'line',
+                            data: {
+                                labels: ['Sep-25', 'Des-25', 'Jun-26', 'Sep-26'],
+                                datasets: [
+                                    { label: 'Total Aset', data: [1539, 1587, 1661, 1642], borderColor: '#082552', backgroundColor: '#082552', borderWidth: 2.5, tension: 0.3, pointRadius: 4 },
+                                    { label: 'DPK', data: [1205, 1249, 1284, 1301], borderColor: '#0066CC', backgroundColor: '#0066CC', borderWidth: 2.5, tension: 0.3, pointRadius: 4 },
+                                    { label: 'CASA', data: [999, 1045, 1082, 1103], borderColor: '#0EA5E9', backgroundColor: '#0EA5E9', borderWidth: 2.2, borderDash: [5, 3], tension: 0.3, pointRadius: 3.5 },
+                                    { label: 'Total Kredit', data: [944, 993, 1036, 1063], borderColor: '#128056', backgroundColor: '#128056', borderWidth: 2.8, tension: 0.3, pointRadius: 4.5 }
+                                ]
+                            },
+                            options: commonChartOptions(' T')
+                        });
+                    }
+                }
+            }
+
+            function initPortfolioCharts() {
+                if (typeof window.Chart !== 'function') return;
+
+                // Chart 3: Kredit per Segmen (Combo: O/S Bar + YoY Line)
+                if (!charts.segments) {
+                    const ctx = document.getElementById('chartLoanSegments');
+                    if (ctx) {
+                        const opts = commonChartOptions('');
+                        opts.scales.y = {
+                            position: 'left',
+                            title: { display: true, text: 'Rp Triliun', font: { size: 10, weight: '600' }, color: '#64748B' },
+                            grid: { color: '#E8F0FA' },
+                            border: { display: false }
+                        };
+                        opts.scales.y1 = {
+                            position: 'right',
+                            title: { display: true, text: 'YoY (%)', font: { size: 10, weight: '600' }, color: '#128056' },
+                            grid: { drawOnChartArea: false },
+                            border: { display: false },
+                            ticks: { callback: (v) => v + '%', font: { size: 10 }, color: '#128056' }
+                        };
+                        opts.plugins.tooltip.callbacks.label = (c) => {
+                            const unit = c.dataset.yAxisID === 'y1' ? '% YoY' : ' T';
+                            return ` ${c.dataset.label}: ${Number(c.parsed.y).toLocaleString('id-ID')}${unit}`;
+                        };
+
+                        charts.segments = new Chart(ctx, {
+                            type: 'bar',
+                            data: {
+                                labels: ['Korporasi', 'Komersial', 'UKM (SME)', 'KPR', 'KKB', 'Personal', 'Syariah'],
+                                datasets: [
+                                    {
+                                        label: 'O/S Sep-26 (Rp T)',
+                                        data: [528.1, 154.1, 149.2, 143.7, 48.7, 26.3, 14.0],
+                                        backgroundColor: ['#004282', '#0066CC', '#0EA5E9', '#128056', '#E11D48', '#14B8A6', '#6366F1'],
+                                        borderRadius: 6,
+                                        yAxisID: 'y'
+                                    },
+                                    {
+                                        type: 'line',
+                                        label: 'Pertumbuhan YoY (%)',
+                                        data: [20.9, 7.8, 15.4, 3.6, -20.6, 11.5, 14.3],
+                                        borderColor: '#F59E0B',
+                                        backgroundColor: '#F59E0B',
+                                        borderWidth: 2.5,
+                                        tension: 0.3,
+                                        pointRadius: 5,
+                                        yAxisID: 'y1'
+                                    }
+                                ]
+                            },
+                            options: opts
+                        });
+                    }
+                }
+
+                // Chart 4: Komposisi DPK 5 Kuartal (Stacked Bar)
+                if (!charts.funding) {
+                    const ctx = document.getElementById('chartFundingMix');
+                    if (ctx) {
+                        const opts = commonChartOptions(' T');
+                        opts.scales.x.stacked = true;
+                        opts.scales.y.stacked = true;
+                        charts.funding = new Chart(ctx, {
+                            type: 'bar',
+                            data: {
+                                labels: ['Sep-25', 'Des-25', 'Mar-26', 'Jun-26', 'Sep-26'],
+                                datasets: [
+                                    { label: 'Tabungan (49,2%)', data: [596.3, 610.8, 637.2, 638.2, 640.1], backgroundColor: '#003F88', borderRadius: 4 },
+                                    { label: 'Giro (35,6%)', data: [403.6, 434.5, 452.3, 444.3, 463.1], backgroundColor: '#3B82F6', borderRadius: 4 },
+                                    { label: 'Deposito (15,2%)', data: [204.8, 203.8, 202.9, 201.6, 198.1], backgroundColor: '#CBDDF6', borderRadius: 4 }
+                                ]
+                            },
+                            options: opts
+                        });
+                    }
+                }
+
+                // Chart 5: Pertumbuhan AUM Investasi (2022 - 9M26)
+                if (!charts.aum) {
+                    const ctx = document.getElementById('chartAumGrowth');
+                    if (ctx) {
+                        const opts = commonChartOptions(' T');
+                        opts.scales.x.stacked = true;
+                        opts.scales.y.stacked = true;
+                        charts.aum = new Chart(ctx, {
+                            type: 'bar',
+                            data: {
+                                labels: ['2022', '2023', '2024', '2025', '9M26'],
+                                datasets: [
+                                    { label: 'Obligasi (92% | +16% YoY)', data: [126.5, 187.1, 251.9, 288.0, 325.7], backgroundColor: '#0066CC', borderRadius: 5 },
+                                    { label: 'Reksa Dana (8% | +28% YoY)', data: [12.5, 11.9, 16.1, 25.0, 28.3], backgroundColor: '#F97316', borderRadius: 5 }
+                                ]
+                            },
+                            options: opts
+                        });
+                    }
+                }
+            }
+
+            function initRiskCharts() {
+                if (typeof window.Chart !== 'function') return;
+
+                // Chart 6: Benchmark BCA vs Industri Perbankan Indonesia
+                if (!charts.benchmark) {
+                    const ctx = document.getElementById('chartBenchmark');
+                    if (ctx) {
+                        charts.benchmark = new Chart(ctx, {
+                            type: 'bar',
+                            data: {
+                                labels: ['ROE (%)', 'ROA (%)', 'Kredit UKM YoY (%)', 'LDR (%)', 'LAR (%)', 'NPL Gross (%)'],
+                                datasets: [
+                                    {
+                                        label: 'BCA (9M-26)',
+                                        data: [23.9, 3.8, 15.4, 79.8, 4.6, 1.8],
+                                        backgroundColor: '#00529C',
+                                        borderRadius: 6
+                                    },
+                                    {
+                                        label: 'Industri Perbankan (OJK/BI)',
+                                        data: [14.3, 1.9, 1.2, 87.0, 8.6, 2.1],
+                                        backgroundColor: '#CBD5E1',
+                                        borderRadius: 6
+                                    }
+                                ]
+                            },
+                            options: commonChartOptions('%')
+                        });
+                    }
+                }
+
+                // Chart 7: Tren Rasio Kualitas Aset (LAR, SML, NPL)
+                if (!charts.quality) {
+                    const ctx = document.getElementById('chartAssetQuality');
+                    if (ctx) {
+                        charts.quality = new Chart(ctx, {
+                            type: 'line',
+                            data: {
+                                labels: ['Sep-25', 'Des-25', 'Mar-26', 'Jun-26', 'Sep-26'],
+                                datasets: [
+                                    { label: 'LAR Ratio (%)', data: [5.5, 4.8, 5.1, 4.9, 4.6], borderColor: '#00529C', backgroundColor: 'rgba(0,82,156,0.1)', fill: true, borderWidth: 2.8, tension: 0.3, pointRadius: 4.5 },
+                                    { label: 'SML Ratio (%)', data: [2.1, 1.8, 1.9, 1.9, 1.7], borderColor: '#F59E0B', backgroundColor: '#F59E0B', borderWidth: 2.2, tension: 0.3, pointRadius: 4 },
+                                    { label: 'NPL Gross (%)', data: [2.1, 1.7, 1.8, 1.8, 1.8], borderColor: '#E11D48', backgroundColor: '#E11D48', borderWidth: 2.2, borderDash: [4, 3], tension: 0.3, pointRadius: 4 }
+                                ]
+                            },
+                            options: commonChartOptions('%')
+                        });
+                    }
+                }
+            }
+
+            function initDigitalCharts() {
+                if (typeof window.Chart !== 'function') return;
+
+                // Chart 8: Pertumbuhan Keuangan Berkelanjutan (Hal. 28)
+                if (!charts.esg) {
+                    const ctx = document.getElementById('chartEsgGrowth');
+                    if (ctx) {
+                        const opts = commonChartOptions(' T');
+                        opts.scales.x.stacked = true;
+                        opts.scales.y.stacked = true;
+                        charts.esg = new Chart(ctx, {
+                            type: 'bar',
+                            data: {
+                                labels: ['Des-23', 'Des-24', 'Des-25', 'Sep-25', 'Sep-26'],
+                                datasets: [
+                                    { label: 'Pembiayaan UMKM (Rp143 T | +3,3%)', data: [116, 130, 142, 138, 143], backgroundColor: '#005EB8', borderRadius: 5 },
+                                    { label: 'Pembiayaan Hijau (Rp138 T | +33,6%)', data: [87, 99, 113, 103, 138], backgroundColor: '#128056', borderRadius: 5 }
+                                ]
+                            },
+                            options: opts
+                        });
+                    }
+                }
+            }
+
+            // =====================================================================
+            // 4. RENDER SEKTOR & TABEL EKSPLORASI DATA INTERAKTIF
+            // =====================================================================
+            function renderSectorList(filterMode = 'all') {
+                const container = document.getElementById('sectorListContainer');
+                if (!container) return;
+
+                const filtered = filterMode === 'high'
+                    ? topSectorsData.filter(s => s.yoy > 10)
+                    : topSectorsData;
+
+                const maxOs = 260;
+                container.innerHTML = filtered.map(sec => {
+                    const widthPct = Math.max(8, (sec.os / maxOs) * 100);
+                    const isPos = sec.yoy >= 0;
+                    const badgeCls = isPos
+                        ? 'text-growth bg-emerald-50 border-emerald-200/80'
+                        : 'text-rose-600 bg-rose-50 border-rose-200/80';
+                    const barCls = sec.yoy > 20
+                        ? 'bg-gradient-to-r from-bca-700 to-emerald-500'
+                        : isPos ? 'bg-bca-600' : 'bg-rose-400';
+
+                    return `
+                        <div class="bg-[#F8FBFF] border border-[#E3EFFC] rounded-xl px-3 py-2">
+                            <div class="flex items-center justify-between gap-2 text-xs mb-1">
+                                <span class="font-semibold text-bca-900 truncate">${sec.name} <span class="text-[10px] text-slate-400 font-medium">(${sec.share})</span></span>
+                                <div class="flex items-center gap-1.5 shrink-0 tabular-nums">
+                                    <span class="font-display font-extrabold text-bca-900">Rp${sec.os.toLocaleString('id-ID', { minimumFractionDigits: 1 })} T</span>
+                                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full border ${badgeCls}">${isPos ? '+' : ''}${sec.yoy.toLocaleString('id-ID', { minimumFractionDigits: 1 })}% YoY</span>
+                                </div>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
+                                <div class="h-full ${barCls} rounded-full" style="width: ${widthPct}%"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            function renderExplorerTable() {
+                const tbody = document.getElementById('dataExplorerBody');
+                const searchVal = (document.getElementById('tableSearch')?.value || '').trim().toLowerCase();
+                const catVal = document.getElementById('tableCategory')?.value || 'ALL';
+                if (!tbody) return;
+
+                let rows = masterDataset.filter(item => {
+                    const matchCat = catVal === 'ALL' || item.cat === catVal;
+                    const matchText = !searchVal ||
+                        item.metric.toLowerCase().includes(searchVal) ||
+                        item.cat.toLowerCase().includes(searchVal);
+                    return matchCat && matchText;
+                });
+
+                if (sortDirection === 1) rows = [...rows].sort((a, b) => b.yoy - a.yoy);
+                if (sortDirection === -1) rows = [...rows].sort((a, b) => a.yoy - b.yoy);
+
+                if (rows.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">Tidak ada metrik yang cocok dengan pencarian Anda.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = rows.map(r => {
+                    const yoyPositive = r.yoy > 0;
+                    const yoyCls = yoyPositive ? 'text-growth font-bold' : (r.yoy < 0 ? 'text-rose-600 font-bold' : 'text-slate-600');
+                    const catBadge = {
+                        'Neraca': 'bg-blue-50 text-bca-700 border-blue-200',
+                        'Laba Rugi': 'bg-emerald-50 text-growth border-emerald-200',
+                        'Segmen Kredit': 'bg-sky-50 text-sky-700 border-sky-200',
+                        'Rasio Utama': 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                    }[r.cat] || 'bg-slate-100 text-slate-700 border-slate-200';
+
+                    return `
+                        <tr class="hover:bg-blue-50/40 transition-colors">
+                            <td class="py-2.5 px-3.5"><span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-md border ${catBadge}">${r.cat}</span></td>
+                            <td class="py-2.5 px-3.5 font-semibold text-bca-900">${r.metric}</td>
+                            <td class="py-2.5 px-3.5 text-right text-slate-500">${r.prev}</td>
+                            <td class="py-2.5 px-3.5 text-right font-extrabold text-bca-900">${r.curr}</td>
+                            <td class="py-2.5 px-3.5 text-right ${yoyCls}">${r.yoyStr}</td>
+                            <td class="py-2.5 px-3.5 text-right text-slate-600 font-medium">${r.qoq}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // =====================================================================
+            // 5. NAVIGASI TAB, BASIS SWITCHER, EKSPOR CSV & EKSPOR PDF VALID
+            // =====================================================================
+            function switchTab(tabId) {
+                activeTab = tabId;
+                document.querySelectorAll('.tab-panel').forEach(panel => {
+                    panel.classList.toggle('hidden', panel.id !== `panel-${tabId}`);
+                });
+
+                document.querySelectorAll('.nav-tab').forEach(btn => {
+                    const isActive = btn.getAttribute('data-tab') === tabId;
+                    if (isActive) {
+                        btn.classList.add('active');
+                        btn.classList.remove('bg-white/80', 'text-bca-900/80', 'border', 'border-blue-100');
+                    } else {
+                        btn.classList.remove('active');
+                        btn.classList.add('bg-white/80', 'text-bca-900/80', 'border', 'border-blue-100');
+                    }
+                });
+
+                // Update banner temuan analisis
+                const info = tabInsights[tabId];
+                if (info) {
+                    const tagEl = document.getElementById('insightTag');
+                    const bodyEl = document.getElementById('insightBody');
+                    const badgeEl = document.getElementById('insightBadge');
+                    if (tagEl) tagEl.textContent = info.tag;
+                    if (bodyEl) bodyEl.innerHTML = info.body;
+                    if (badgeEl) badgeEl.textContent = info.badge;
+                }
+
+                // Render chart sesuai tab yang baru dibuka
+                requestAnimationFrame(() => {
+                    if (tabId === 'overview') initOverviewCharts();
+                    if (tabId === 'portfolio') initPortfolioCharts();
+                    if (tabId === 'risk') initRiskCharts();
+                    if (tabId === 'digital') initDigitalCharts();
+                    Object.values(charts).forEach(ch => { if (ch && typeof ch.resize === 'function') ch.resize(); });
+                });
+            }
+
+            function updateKpiBasis(basis) {
+                const cfg = kpiGrowthByBasis[basis];
+                if (!cfg) return;
+
+                document.querySelectorAll('.basis-btn').forEach(btn => {
+                    const isSel = btn.getAttribute('data-basis') === basis;
+                    btn.className = isSel
+                        ? 'basis-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-bca-600 text-white transition cursor-pointer'
+                        : 'basis-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-bca-800 hover:bg-blue-50 transition cursor-pointer';
+                });
+
+                const elLoan = document.getElementById('kpiLoanBadge');
+                const elDpk = document.getElementById('kpiDpkBadge');
+                const elCasa = document.getElementById('kpiCasaBadge');
+                const elProfLbl = document.getElementById('kpiProfitLabel');
+                const elProfVal = document.getElementById('kpiProfitValue');
+                const elProfBadge = document.getElementById('kpiProfitBadge');
+
+                if (elLoan) elLoan.textContent = cfg.loan.text;
+                if (elDpk) elDpk.textContent = cfg.dpk.text;
+                if (elCasa) elCasa.textContent = cfg.casa.text;
+                if (elProfLbl) elProfLbl.textContent = cfg.profitLabel;
+                if (elProfVal) elProfVal.textContent = cfg.profitVal;
+                if (elProfBadge) elProfBadge.textContent = cfg.profit.text;
+            }
+
+            function exportDatasetToCsv() {
+                try {
+                    const headers = ['Kategori', 'Indikator', 'Pembanding_2025', 'Realisasi_9M26', 'Perubahan_YoY', 'Perubahan_QoQ'];
+                    const csvRows = [headers.join(',')];
+                    masterDataset.forEach(r => {
+                        const row = [r.cat, r.metric, r.prev, r.curr, r.yoyStr, r.qoq].map(v => `"${String(v).replace(/"/g, '""')}"`);
+                        csvRows.push(row.join(','));
+                    });
+                    const blob = new Blob(['\uFEFF' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'BCA-9M26-Financial-Analytics-Data.csv';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    showToast('Dataset 9M26 berhasil diekspor ke CSV.');
+                } catch (err) {
+                    console.error('Gagal ekspor CSV:', err);
+                    showToast('Gagal mengekspor CSV.', true);
+                }
+            }
+
+            // Ekspor PDF Valid A4 Lanskap dari tampilan analitik aktif
+            async function exportDashboardToPDF() {
+                const sheet = document.getElementById('dashboardSheet');
+                const btn = document.getElementById('btnDownloadPdf');
+                const iconDl = document.getElementById('pdfIconDownload');
+                const iconSpin = document.getElementById('pdfIconSpinner');
+                const label = document.getElementById('pdfBtnLabel');
+                if (!sheet || !btn) return;
+
+                if (typeof window.html2canvas !== 'function' || !window.jspdf || !window.jspdf.jsPDF) {
+                    showToast('Membuka dialog cetak PDF bawaan browser...', true);
+                    window.print();
+                    return;
+                }
+
+                btn.disabled = true;
+                if (iconDl) iconDl.classList.add('hidden');
+                if (iconSpin) iconSpin.classList.remove('hidden');
+                if (label) label.textContent = 'Membuat PDF...';
+
+                // Pastikan logo aman dari CORS taint sebelum capture
+                const logoImg = document.getElementById('bcaLogoImg');
+                const logoFb = document.getElementById('bcaLogoFallback');
+                let swappedLogo = false;
+                if (logoImg && logoFb && (!logoCorsReady || !logoImg.complete || logoImg.naturalWidth === 0)) {
+                    logoImg.style.display = 'none';
+                    logoFb.classList.remove('hidden');
+                    swappedLogo = true;
+                }
+
+                try {
+                    if (document.fonts && document.fonts.ready) {
+                        await document.fonts.ready;
+                    }
+
+                    // Sembunyikan elemen .no-print sementara pada sheet selama capture agar hasil PDF bersih
+                    const noPrintEls = sheet.querySelectorAll('.no-print');
+                    noPrintEls.forEach(el => el.dataset.prevDisplay = el.style.display);
+                    noPrintEls.forEach(el => el.style.display = 'none');
+
+                    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+                    const canvas = await window.html2canvas(sheet, {
+                        scale: 2,
+                        useCORS: true,
+                        backgroundColor: '#FFFFFF',
+                        logging: false
+                    });
+
+                    // Kembalikan elemen .no-print
+                    noPrintEls.forEach(el => {
+                        el.style.display = el.dataset.prevDisplay || '';
+                        delete el.dataset.prevDisplay;
+                    });
+
+                    if (!canvas || canvas.width === 0 || canvas.height === 0) {
+                        throw new Error('Kanvas PDF kosong.');
+                    }
+
+                    const imgData = canvas.toDataURL('image/png', 1.0);
+                    const { jsPDF } = window.jspdf;
+                    const pdf = new jsPDF({
+                        orientation: 'landscape',
+                        unit: 'mm',
+                        format: 'a4',
+                        compress: true
+                    });
+
+                    const pageW = pdf.internal.pageSize.getWidth();
+                    const pageH = pdf.internal.pageSize.getHeight();
+                    pdf.setFillColor(0, 62, 140);
+                    pdf.rect(0, 0, pageW, pageH, 'F');
+
+                    const imgRatio = canvas.width / canvas.height;
+                    const margin = 5;
+                    let renderW = pageW - margin * 2;
+                    let renderH = renderW / imgRatio;
+                    if (renderH > pageH - margin * 2) {
+                        renderH = pageH - margin * 2;
+                        renderW = renderH * imgRatio;
+                    }
+                    const offsetX = (pageW - renderW) / 2;
+                    const offsetY = (pageH - renderH) / 2;
+
+                    pdf.setProperties({
+                        title: `BCA 9M26 Data Analytics - ${activeTab.toUpperCase()}`,
+                        subject: 'Analisis Kinerja PT Bank Central Asia Tbk per September 2026',
+                        author: 'PT Bank Central Asia Tbk (9M26 Results)',
+                        creator: 'BCA Data Analytics Studio'
+                    });
+
+                    pdf.addImage(imgData, 'PNG', offsetX, offsetY, renderW, renderH, undefined, 'FAST');
+                    pdf.save(`BCA-9M26-Analytics-${activeTab}.pdf`);
+                    showToast('Laporan analitik PDF (A4 Lanskap) berhasil diunduh.');
+                } catch (err) {
+                    console.error('Gagal ekspor PDF:', err);
+                    showToast('Gagal mengunduh otomatis. Membuka dialog cetak browser...', true);
+                    window.print();
+                } finally {
+                    if (swappedLogo && logoImg && logoFb) {
+                        logoImg.style.display = '';
+                        logoFb.classList.add('hidden');
+                    }
+                    btn.disabled = false;
+                    if (iconDl) iconDl.classList.remove('hidden');
+                    if (iconSpin) iconSpin.classList.add('hidden');
+                    if (label) label.textContent = 'Unduh PDF';
+                }
+            }
+
+            // =====================================================================
+            // 6. EVENT LISTENERS & BOOTSTRAP
+            // =====================================================================
+            function bindEvents() {
+                document.querySelectorAll('.nav-tab').forEach(btn => {
+                    btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+                });
+
+                document.querySelectorAll('.basis-btn').forEach(btn => {
+                    btn.addEventListener('click', () => updateKpiBasis(btn.getAttribute('data-basis')));
+                });
+
+                document.querySelectorAll('.sector-filter-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const mode = btn.getAttribute('data-sector-filter');
+                        document.querySelectorAll('.sector-filter-btn').forEach(b => {
+                            const active = b.getAttribute('data-sector-filter') === mode;
+                            b.className = active
+                                ? 'sector-filter-btn px-2 py-1 rounded-md bg-bca-600 text-white cursor-pointer'
+                                : 'sector-filter-btn px-2 py-1 rounded-md text-slate-600 hover:bg-white cursor-pointer';
+                        });
+                        renderSectorList(mode);
+                    });
+                });
+
+                const searchEl = document.getElementById('tableSearch');
+                const catEl = document.getElementById('tableCategory');
+                const sortBtn = document.getElementById('btnSortYoy');
+                if (searchEl) searchEl.addEventListener('input', renderExplorerTable);
+                if (catEl) catEl.addEventListener('change', renderExplorerTable);
+                if (sortBtn) {
+                    sortBtn.addEventListener('click', () => {
+                        sortDirection = sortDirection === 0 ? 1 : (sortDirection === 1 ? -1 : 0);
+                        sortBtn.textContent = sortDirection === 1 ? 'YoY Tertinggi ↓' : (sortDirection === -1 ? 'YoY Terendah ↑' : 'Urutkan YoY ↕');
+                        renderExplorerTable();
+                    });
+                }
+
+                const btnCsv = document.getElementById('btnExportCsv');
+                const btnPdf = document.getElementById('btnDownloadPdf');
+                const btnPrint = document.getElementById('btnPrint');
+                if (btnCsv) btnCsv.addEventListener('click', exportDatasetToCsv);
+                if (btnPdf) btnPdf.addEventListener('click', exportDashboardToPDF);
+                if (btnPrint) btnPrint.addEventListener('click', () => window.print());
+            }
+
+            window.addEventListener('load', () => {
+                try {
+                    bindEvents();
+                    renderSectorList('all');
+                    renderExplorerTable();
+                    initOverviewCharts();
+                    upgradeBcaLogoWithCors();
+                } catch (err) {
+                    console.error('Gagal memuat dasbor analitik:', err);
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
